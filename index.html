@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apps Jadual Waktu</title>
+
+<style>
+body{font-family:Arial;background:#eef6ff;margin:0}
+header{background:linear-gradient(90deg,#1e88e5,#43a047,#fdd835);color:#fff;padding:15px;display:flex;align-items:center;gap:15px}
+header img{height:60px}
+.card{background:#fff;max-width:500px;margin:20px auto;padding:20px;border-radius:10px;box-shadow:0 4px 10px rgba(0,0,0,.1)}
+.hidden{display:none}
+.menu-btn{width:100%;padding:15px;margin:10px 0;border:none;border-radius:8px;font-size:16px;cursor:pointer}
+.guru{background:#1e88e5;color:#fff}
+.ibubapa{background:#43a047;color:#fff}
+.admin{background:#fdd835}
+.keluar{background:#e53935;color:#fff}
+iframe{width:100%;height:500px;border:none}
+</style>
+</head>
+
+<body>
+<header>
+<img id="logoPreview">
+<h2 id="schoolName">NAMA SEKOLAH</h2>
+</header>
+
+<div class="card" id="menuUtama">
+<button class="menu-btn guru" onclick="login('guru')">GURU</button>
+<button class="menu-btn ibubapa" onclick="login('ibubapa')">IBU BAPA</button>
+<button class="menu-btn admin" onclick="login('admin')">ADMIN</button>
+<button class="menu-btn keluar" onclick="window.close()">KELUAR</button>
+</div>
+
+<div class="card hidden" id="loginBox">
+<h3 id="loginTitle"></h3>
+<input type="password" id="password" placeholder="Kata Laluan">
+<button class="menu-btn" onclick="sahkanLogin()">MASUK</button>
+<p id="loginMsg" style="color:red"></p>
+<button class="menu-btn" onclick="menuUtama()">MENU UTAMA</button>
+</div>
+
+<div class="card hidden" id="guruBox">
+<h3>MASUKKAN NO KAD PENGENALAN</h3>
+<input id="icGuru" placeholder="12 digit IC">
+<button class="menu-btn guru" onclick="paparGuru()">PAPAR</button>
+<p id="guruMsg" style="color:red"></p>
+<iframe id="guruFrame"></iframe>
+<button class="menu-btn" onclick="menuUtama()">MENU UTAMA</button>
+</div>
+
+<div class="card hidden" id="ibubapaBox">
+<h3>PILIH KELAS</h3>
+<select id="kelasSelect"></select>
+<iframe id="kelasFrame"></iframe>
+<button class="menu-btn" onclick="menuUtama()">MENU UTAMA</button>
+</div>
+
+<script>
+const PASSWORD={guru:"CBB4026",ibubapa:"SAS001",admin:"ADMIN"};
+let role="";
+
+const SHEET_GURU="https://docs.google.com/spreadsheets/d/1Fe0wYqLm_CUo17z7fFEJ3D4GTLSlblbRSFwOMCJBndE/gviz/tq?tqx=out:json&sheet=GURU";
+const SHEET_KELAS="https://docs.google.com/spreadsheets/d/1Fe0wYqLm_CUo17z7fFEJ3D4GTLSlblbRSFwOMCJBndE/gviz/tq?tqx=out:json&sheet=KELAS";
+
+function hideAll(){document.querySelectorAll('.card').forEach(x=>x.classList.add('hidden'))}
+function menuUtama(){hideAll();menuUtamaDiv.classList.remove('hidden')}
+
+const menuUtamaDiv=document.getElementById("menuUtama");
+
+function login(r){
+role=r;hideAll();
+loginBox.classList.remove('hidden');
+loginTitle.innerText="LOGIN "+r.toUpperCase();
+}
+
+function sahkanLogin(){
+if(password.value!==PASSWORD[role]){
+loginMsg.innerText="MAAF KATA LALUAN SALAH";return;}
+hideAll();
+if(role==="guru") guruBox.classList.remove('hidden');
+if(role==="ibubapa"){ibubapaBox.classList.remove('hidden');loadKelas();}
+}
+
+async function paparGuru(){
+const ic=icGuru.value.trim();
+const r=await fetch(SHEET_GURU);
+const t=await r.text();
+const j=JSON.parse(t.substr(47).slice(0,-2));
+const rows=j.table.rows;
+
+const data=rows.find(x=>String(x.c[0].v).replace(".0","")===ic);
+if(!data){
+guruMsg.innerText="MAAF NO.KAD PENGENALAN TIDAK DIJUMPAI, SILA RUJUK ADMIN";
+return;
+}
+guruFrame.src=data.c[1].v;
+}
+
+async function loadKelas(){
+const r=await fetch(SHEET_KELAS);
+const t=await r.text();
+const j=JSON.parse(t.substr(47).slice(0,-2));
+kelasSelect.innerHTML="";
+j.table.rows.forEach(x=>{
+let o=document.createElement("option");
+o.text=x.c[0].v;
+o.value=x.c[1].v;
+kelasSelect.appendChild(o);
+});
+kelasSelect.onchange=()=>kelasFrame.src=kelasSelect.value;
+}
+</script>
+</body>
+</html>
